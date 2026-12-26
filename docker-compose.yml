@@ -1,0 +1,11 @@
+services:
+  todolists:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - todolists-data:/data
+    restart: unless-stopped
+
+volumes:
+  todolists-data:

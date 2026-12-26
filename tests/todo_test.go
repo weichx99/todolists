@@ -22,7 +22,7 @@ func TestLoadTodoListFromMissingFile(t *testing.T) {
 		t.Fatalf("LoadTodoList() error = %v", err)
 	}
 	if len(list.All()) != 0 {
-		t.Fatalf("新列表待办数量 = %d, 希望 0", len(list.All()))
+		t.Fatalf("New todo list count = %d, want 0", len(list.All()))
 	}
 }
 
@@ -30,7 +30,7 @@ func TestSaveAndLoadTodoList(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "todos.json")
 
 	list := model.NewTodoList()
-	list.Add("学习 Go", "掌握文件持久化")
+	list.Add("Learn Go", "Understand file persistence")
 
 	if err := storage.Save(list, filename); err != nil {
 		t.Fatalf("Save() error = %v", err)
@@ -43,13 +43,13 @@ func TestSaveAndLoadTodoList(t *testing.T) {
 
 	todos := loaded.All()
 	if len(todos) != 1 {
-		t.Fatalf("加载的待办数量 = %d, 希望 1", len(todos))
+		t.Fatalf("Loaded todo count = %d, want 1", len(todos))
 	}
-	if todos[0].Title != "学习 Go" {
-		t.Fatalf("待办标题 = %q, 希望 %q", todos[0].Title, "学习 Go")
+	if todos[0].Title != "Learn Go" {
+		t.Fatalf("Todo title = %q, want %q", todos[0].Title, "Learn Go")
 	}
 	if len(loaded.All()) != 1 {
-		t.Fatalf("loaded 待办数量 = %d, 希望 1", len(loaded.All()))
+		t.Fatalf("Loaded todo count = %d, want 1", len(loaded.All()))
 	}
 }
 
@@ -62,20 +62,20 @@ func TestAPIListCreateAndUpdate(t *testing.T) {
 	createRequest := httptest.NewRequest(
 		http.MethodPost,
 		"/todos",
-		bytes.NewBufferString(`{"title":"学习 HTTP","description":"实现 API"}`),
+		bytes.NewBufferString(`{"title":"Learn HTTP","description":"Build an API"}`),
 	)
 	apiHandler.ServeHTTP(createResponse, createRequest)
 
 	if createResponse.Code != http.StatusCreated {
-		t.Fatalf("POST /todos 状态码 = %d, 希望 %d", createResponse.Code, http.StatusCreated)
+		t.Fatalf("POST /todos status = %d, want %d", createResponse.Code, http.StatusCreated)
 	}
 
 	var created model.Todo
 	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
-		t.Fatalf("解析创建响应失败: %v", err)
+		t.Fatalf("Failed to parse create response: %v", err)
 	}
 	if created.ID != 1 || created.Done {
-		t.Fatalf("创建的待办事项 = %+v", created)
+		t.Fatalf("Created todo = %+v", created)
 	}
 
 	updateResponse := httptest.NewRecorder()
@@ -87,15 +87,15 @@ func TestAPIListCreateAndUpdate(t *testing.T) {
 	apiHandler.ServeHTTP(updateResponse, updateRequest)
 
 	if updateResponse.Code != http.StatusOK {
-		t.Fatalf("PATCH /todos/1 状态码 = %d, 希望 %d", updateResponse.Code, http.StatusOK)
+		t.Fatalf("PATCH /todos/1 status = %d, want %d", updateResponse.Code, http.StatusOK)
 	}
 
 	var updated model.Todo
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
-		t.Fatalf("解析更新响应失败: %v", err)
+		t.Fatalf("Failed to parse update response: %v", err)
 	}
 	if !updated.Done {
-		t.Fatal("PATCH 后待办事项应为已完成")
+		t.Fatal("Todo should be completed after PATCH")
 	}
 
 	listResponse := httptest.NewRecorder()
@@ -104,17 +104,17 @@ func TestAPIListCreateAndUpdate(t *testing.T) {
 
 	var todos []model.Todo
 	if err := json.Unmarshal(listResponse.Body.Bytes(), &todos); err != nil {
-		t.Fatalf("解析列表响应失败: %v", err)
+		t.Fatalf("Failed to parse todo list response: %v", err)
 	}
 	if len(todos) != 1 || !todos[0].Done {
-		t.Fatalf("GET /todos 响应 = %+v", todos)
+		t.Fatalf("GET /todos response = %+v", todos)
 	}
 }
 
 func TestAPINotFoundAndDelete(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "todos.json")
 	list := model.NewTodoList()
-	todo := list.Add("待删除事项", "")
+	todo := list.Add("Todo to delete", "")
 	apiHandler := handler.APIHandler(list, filename)
 
 	deleteResponse := httptest.NewRecorder()
@@ -122,16 +122,16 @@ func TestAPINotFoundAndDelete(t *testing.T) {
 	apiHandler.ServeHTTP(deleteResponse, deleteRequest)
 
 	if deleteResponse.Code != http.StatusNoContent {
-		t.Fatalf("DELETE /todos/1 状态码 = %d, 希望 %d", deleteResponse.Code, http.StatusNoContent)
+		t.Fatalf("DELETE /todos/1 status = %d, want %d", deleteResponse.Code, http.StatusNoContent)
 	}
 	if len(list.All()) != 0 {
-		t.Fatal("删除后列表应为空")
+		t.Fatal("Todo list should be empty after deletion")
 	}
 
 	foundResponse := httptest.NewRecorder()
 	foundRequest := httptest.NewRequest(http.MethodGet, "/todos/"+strconv.Itoa(todo.ID), nil)
 	apiHandler.ServeHTTP(foundResponse, foundRequest)
 	if foundResponse.Code == http.StatusOK {
-		t.Fatal("已删除的事项不应被找到")
+		t.Fatal("Deleted todo should not be found")
 	}
 }
